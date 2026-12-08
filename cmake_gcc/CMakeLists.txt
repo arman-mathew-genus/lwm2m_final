@@ -66,9 +66,7 @@ if(APP_LWM2M_WAKAAMA_ENABLE)
 
     FetchContent_Declare(
         wakaama
-        GIT_REPOSITORY https://github.com/eclipse-wakaama/wakaama.git
-        GIT_TAG 94ff56f77a2d24a5890e0e703809a47633aa7d4b
-        GIT_SHALLOW FALSE
+        SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/build/_deps/wakaama-src"
     )
     FetchContent_MakeAvailable(wakaama)
 

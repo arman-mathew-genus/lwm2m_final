@@ -77,9 +77,9 @@ build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-
 #############################################
 # Custom command for wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download
 
-build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download | ${cmake_ninja_workdir}wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download: CUSTOM_COMMAND wakaama-populate-prefix\src\wakaama-populate-stamp\wakaama-populate-gitinfo.txt wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-mkdir
-  COMMAND = C:\Windows\system32\cmd.exe /C "cd /D D:\wisun_lfn_2026\my_code_example\lwm2m_final\cmake_gcc\build\_deps && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/tmp/wakaama-populate-gitclone.cmake && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -E touch D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/Debug/wakaama-populate-download"
-  DESC = Performing download step (git clone) for 'wakaama-populate'
+build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download | ${cmake_ninja_workdir}wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download: CUSTOM_COMMAND wakaama-populate-prefix\src\wakaama-populate-stamp\wakaama-populate-source_dirinfo.txt wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-mkdir
+  COMMAND = C:\Windows\system32\cmd.exe /C "cd /D D:\wisun_lfn_2026\my_code_example\lwm2m_final\cmake_gcc\build\_deps\wakaama-subbuild && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -E echo_append && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -E touch D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/Debug/wakaama-populate-download"
+  DESC = No download step for 'wakaama-populate'
   pool = console
   restat = 1
 
@@ -124,10 +124,11 @@ build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-
 #############################################
 # Custom command for wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-update
 
-build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-update | ${cmake_ninja_workdir}wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-update: CUSTOM_COMMAND wakaama-populate-prefix\tmp\wakaama-populate-gitupdate.cmake wakaama-populate-prefix\src\wakaama-populate-stamp\wakaama-populate-update-info.txt wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download
-  COMMAND = C:\Windows\system32\cmd.exe /C "cd /D D:\wisun_lfn_2026\my_code_example\lwm2m_final\cmake_gcc\build\_deps\wakaama-src && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -Dcan_fetch=YES -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/tmp/wakaama-populate-gitupdate.cmake"
-  DESC = Performing update step for 'wakaama-populate'
+build wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-update | ${cmake_ninja_workdir}wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-update: CUSTOM_COMMAND wakaama-populate-prefix\src\wakaama-populate-stamp\wakaama-populate-update-info.txt wakaama-populate-prefix\src\wakaama-populate-stamp\Debug\wakaama-populate-download
+  COMMAND = C:\Windows\system32\cmd.exe /C "cd /D D:\wisun_lfn_2026\my_code_example\lwm2m_final\cmake_gcc\build\_deps\wakaama-subbuild && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -E echo_append && C:\Users\109247\.silabs\slt\installs\conan\p\cmakefa35ab0687064\p\bin\cmake.exe -E touch D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/Debug/wakaama-populate-update"
+  DESC = No update step for 'wakaama-populate'
   pool = console
+  restat = 1
 
 
 #############################################
