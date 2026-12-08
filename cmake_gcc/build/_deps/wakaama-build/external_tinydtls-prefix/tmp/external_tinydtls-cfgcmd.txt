@@ -1,0 +1,1 @@
+cmd='D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-src/transport/tinydtls/third_party/tinydtls/configure;--host=arm-none-eabi'

@@ -1,0 +1,13 @@
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/CMakeFiles/slc.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/CMakeFiles/wisun_node_monitoring_lfn_2.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/CMakeFiles/edit_cache.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/CMakeFiles/rebuild_cache.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_command_line.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_platform_posix.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_transport_posix_udp.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_transport_tinydtls.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/external_tinydtls.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_transport_testing_fake.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/wakaama_static.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/edit_cache.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/CMakeFiles/rebuild_cache.dir

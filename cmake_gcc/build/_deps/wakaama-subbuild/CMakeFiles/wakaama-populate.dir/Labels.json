@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/wakaama-populate-Debug"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/wakaama-populate-(CONFIG).rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/(CONFIG)/wakaama-populate-complete.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-build.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-configure.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-download.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-install.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-mkdir.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-patch.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-test.rule"
+		},
+		{
+			"file" : "D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-update.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"wakaama-populate"
+		],
+		"name" : "wakaama-populate"
+	}
+}
