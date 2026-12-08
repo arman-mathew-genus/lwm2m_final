@@ -1,0 +1,56 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "wisun_node_monitoring_lfn_2_silabs_debug:default_config_setup",
+            "type": "shell",
+            "command": "C:/Users/105547/.silabs/slt/installs/conan/p/cmakefa35ab0687064/p/bin/cmake.exe",
+            "args": [
+                "--preset",
+                "project"
+            ],
+            "options": {
+                "cwd": "g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc"
+            }
+        },
+        {
+            "label": "wisun_node_monitoring_lfn_2_silabs_debug:default_config_build",
+            "type": "shell",
+            "command": "C:/Users/105547/.silabs/slt/installs/conan/p/cmakefa35ab0687064/p/bin/cmake.exe",
+            "args": [
+                "--build",
+                "--preset",
+                "default_config"
+            ],
+            "options": {
+                "cwd": "g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc"
+            }
+        },
+        {
+            "label": "wisun_node_monitoring_lfn_2_silabs_debug:default_config_flash",
+            "type": "shell",
+            "command": "C:/Users/105547/.silabs/slt/installs/archive/Simplicity Commander/commander.exe",
+            "args": [
+                "flash",
+                "g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc/build/base/wisun_node_monitoring_lfn_2.hex",
+                "--halt",
+                "--serialno",
+                "440079173",
+                "--device",
+                "EFR32FG28A120F1024GM48"
+            ]
+        },
+        {
+            "label": "wisun_node_monitoring_lfn_2_silabs_debug:default_config_combined",
+            "dependsOrder": "sequence",
+            "presentation": {
+                "reveal": "never"
+            },
+            "dependsOn": [
+                "wisun_node_monitoring_lfn_2_silabs_debug:default_config_setup",
+                "wisun_node_monitoring_lfn_2_silabs_debug:default_config_build",
+                "wisun_node_monitoring_lfn_2_silabs_debug:default_config_flash"
+            ]
+        }
+    ]
+}

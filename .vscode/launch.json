@@ -1,0 +1,30 @@
+{
+    "configurations": [
+        {
+            "name": "wisun_node_monitoring_lfn_2_silabs_debug:default_config",
+            "cwd": "${workspaceFolder}",
+            "type": "cortex-debug",
+            "request": "launch",
+            "serverpath": "C:/Users/105547/.silabs/slt/installs/archive/exx32-v6.0.32/JLinkGDBServerCL.exe",
+            "servertype": "jlink",
+            "gdbPath": "C:/Users/105547/.silabs/slt/installs/archive/exx32-v6.0.32/arm-none-eabi-gdb.exe",
+            "device": "EFR32ZG28BxxxF1024",
+            "svdFile": "C:\\Users\\105547\\AppData\\Local\\Temp\\silabs_extension\\silabs_extension\\svd\\EFR32FG28A120F1024GM48.svd",
+            "runToEntryPoint": "main",
+            "rtos": "FreeRTOS",
+            "showDevDebugOutput": "raw",
+            "executable": "g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc/build/base/wisun_node_monitoring_lfn_2.out",
+            "preLaunchTask": "wisun_node_monitoring_lfn_2_silabs_debug:default_config_combined",
+            "serialNumber": "440079173",
+            "overrideLaunchCommands": [
+                "exec-file \"g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc/build/base/wisun_node_monitoring_lfn_2.out\"",
+                "symbol-file \"g:/wisun_node_monitoring_lfn_2/wisun_node_monitoring_lfn_2/cmake_gcc/build/base/wisun_node_monitoring_lfn_2.out\""
+            ],
+            "overrideResetCommands": [
+                "monitor reset",
+                "set $pc = __Vectors[1]",
+                "set $sp = __Vectors[0]"
+            ]
+        }
+    ]
+}

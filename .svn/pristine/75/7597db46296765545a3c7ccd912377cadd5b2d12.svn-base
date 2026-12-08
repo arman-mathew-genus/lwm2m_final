@@ -1,0 +1,973 @@
+/***************************************************************************//**
+* @file app_init.c
+* @brief Application init
+*******************************************************************************
+* # License
+* <b>Copyright 2021 Silicon Laboratories Inc. www.silabs.com</b>
+*******************************************************************************
+*
+* SPDX-License-Identifier: Zlib
+*
+* The licensor of this software is Silicon Laboratories Inc.
+*
+* This software is provided 'as-is', without any express or implied
+* warranty. In no event will the authors be held liable for any damages
+* arising from the use of this software.
+*
+* Permission is granted to anyone to use this software for any purpose,
+* including commercial applications, and to alter it and redistribute it
+* freely, subject to the following restrictions:
+*
+* 1. The origin of this software must not be misrepresented; you must not
+*    claim that you wrote the original software. If you use this software
+*    in a product, an acknowledgment in the product documentation would be
+*    appreciated but is not required.
+* 2. Altered source versions must be plainly marked as such, and must not be
+*    misrepresented as being the original software.
+* 3. This notice may not be removed or altered from any source distribution.
+*
+*******************************************************************************
+*
+* EXPERIMENTAL QUALITY
+* This code has not been formally tested and is provided as-is.  It is not suitable for production environments.
+* This code will not be maintained.
+*
+******************************************************************************/
+// -----------------------------------------------------------------------------
+//                                   Includes
+// -----------------------------------------------------------------------------
+#include <stdio.h>
+#include <assert.h>
+#include <string.h>
+#include "sl_hal_sysrtc.h"
+#include "sl_main_init.h"
+#include "cmsis_os2.h"
+#include "sl_cmsis_os2_common.h"
+
+#include "sl_iostream_handles.h"
+#include "app.h"
+#include "sl_component_catalog.h"
+
+#ifdef    SL_CATALOG_WISUN_COAP_PRESENT
+  #include "app_coap.h"
+#endif
+
+#if __has_include("sl_wisun_crash_handler.h")
+  #include "sl_wisun_crash_handler.h"
+#endif
+
+#if __has_include("app_action_scheduler.h")
+    #include "app_action_scheduler.h"
+#endif
+
+#if __has_include("app_coap.h")
+  #include "app_coap.h"
+#endif
+
+#if __has_include("sl_mx25_flash_shutdown.h")
+  #include "sl_mx25_flash_shutdown.h"
+#endif
+
+#if __has_include("btl_interface.h")
+  #include "btl_interface.h"
+#endif
+
+// -----------------------------------------------------------------------------
+//                              Macros and Typedefs
+// -----------------------------------------------------------------------------
+#define APP_STACK_SIZE_BYTES   (5*2048UL)
+#ifndef METER_TRIGGER_H
+#define METER_TRIGGER_H
+#ifndef SL_UART_PRINT_DEBUG_LOG_ENABLE
+//#define SL_UART_PRINT_DEBUG_LOG_ENABLE
+#endif
+#include <stdbool.h>
+#include "em_cmu.h"
+#include "em_gpio.h"
+#include "em_core.h"
+#include "gpiointerrupt.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+//TRIGGER COMPONENT ADDED FOR DEBUG 
+/*
+ * Meter trigger input
+ *
+ * Meter:
+ *     HIGH -> LOW pulse
+ *
+ * enable  FALLING EDGE.// need to check final weather its falling 0r rising 
+ */
+#define METER_TRIGGER_PORT       gpioPortC // currently trigger tested with this GPIO final need to change //PC07
+#define METER_TRIGGER_PIN        7U
+
+void meter_trigger_init(void);
+
+/*
+ * Returns true once when a meter trigger was detected.
+ * The flag is automatically cleared.
+ */
+bool meter_trigger_get_event(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* METER_TRIGGER_H */
+//TRIGGER COMPONENT ADDED FOR DEBUG 
+
+
+
+static volatile bool meter_trigger_event = false;
+static osSemaphoreId_t meter_trigger_sem = NULL;
+static uint8_t qlw_status = 0;
+//Keeping CPU Awake for 30 Seconds (Preventing EM2)
+static sl_sleeptimer_timer_handle_t stay_awake_timer;
+static bool em1_req_active = false;
+
+static void stay_awake_timer_callback(sl_sleeptimer_timer_handle_t *handle,
+                                      void *data)
+{
+  (void)handle;
+  (void)data;
+
+  if (em1_req_active) {
+    // Allow system to enter EM2 again
+    sl_power_manager_remove_em_requirement(SL_POWER_MANAGER_EM1);
+    em1_req_active = false;
+    printf("[PM] EM2 sleep re-enabled after 30s\r\n");
+  }
+}
+
+static void keep_cpu_awake_for_30s(void)
+{
+  if (!em1_req_active) {
+    // Prevent EM2 — keep CPU in EM1 minimum
+    sl_power_manager_add_em_requirement(SL_POWER_MANAGER_EM1);
+    em1_req_active = true;
+    printf("[PM] EM2 sleep blocked for 30s\r\n");
+  }
+
+  // (Re)start 30-second timer
+  sl_sleeptimer_restart_timer_ms(&stay_awake_timer,
+                                 30000,
+                                 stay_awake_timer_callback,
+                                 NULL,
+                                 0,
+                                 0);
+}
+/***************************************************************************//**
+ * @brief
+ * GPIO interrupt callback for meter trigger.
+ *
+ ******************************************************************************/
+static void meter_trigger_callback(uint8_t intNo)
+{
+  (void)intNo;
+
+  meter_trigger_event = true;
+  // Signal the waiting task from ISR
+  if (meter_trigger_sem != NULL) {
+    osSemaphoreRelease(meter_trigger_sem);
+  }
+}
+
+
+/***************************************************************************//**
+ * @brief
+ * Initialize meter trigger GPIO. high to low falling edge 
+ *
+ *
+ ******************************************************************************/
+void meter_trigger_init(void)
+{
+  /*
+   * Enable GPIO clock.
+   */
+  CMU_ClockEnable(cmuClock_GPIO, true);
+
+  /*
+   * Configure meter trigger pin as input.
+   *
+   * If meter  drives both HIGH and LOW:
+   *     gpioModeInput
+   *
+   * If meter output is open-drain/open-collector:
+   *     use gpioModeInputPull
+   *     and appropriate pull-up.
+   */
+  GPIO_PinModeSet(METER_TRIGGER_PORT,
+                  METER_TRIGGER_PIN,
+                  //gpioModeInput,
+                  gpioModeInputPull,// for test with pin 
+                  1); // 1 pins pullup enble 0 pins disable 
+
+  /*
+   * Initialize GPIO interrupt dispatcher.
+   */
+  GPIOINT_Init();
+
+  /*
+   * Register callback.
+   *
+   * We use interrupt number equal to pin number.
+   */
+  GPIOINT_CallbackRegister(METER_TRIGGER_PIN,
+                           meter_trigger_callback);
+
+  /*
+   * Configure:it for falling edge and enable interrupt.
+   *
+   * rising edge  = disabled
+   * falling edge = enabled
+   * interrupt    = enabled
+   */
+  GPIO_ExtIntConfig(METER_TRIGGER_PORT,
+                    METER_TRIGGER_PIN,
+                    METER_TRIGGER_PIN,
+                    false,
+                    true,
+                    true);
+
+                    printf("[GPIO] PC07 trigger initialized\r\n");// for debug 
+}
+
+
+/***************************************************************************//**
+ * @brief
+ * Check whether a meter trigger occurred.
+ ******************************************************************************/
+bool meter_trigger_get_event(void)
+{
+  bool event;
+
+  /*
+   * Temporarily protect the flag from the interrupt.
+   */
+  CORE_DECLARE_IRQ_STATE;
+  CORE_ENTER_ATOMIC();
+
+  event = meter_trigger_event;
+  meter_trigger_event = false;
+
+  CORE_EXIT_ATOMIC();
+
+  return event;
+}
+
+// -----------------------------------------------------------------------------
+//                          Static Function Declarations
+// -----------------------------------------------------------------------------
+extern sl_status_t _coap_post_test(const char *uart_payload);
+//uart added
+ void app_uart_command_task(void *args);
+
+typedef struct {
+  const char *command;
+  const char *response;
+} app_uart_command_t;
+
+#define APP_UART_COMMAND_BUFFER_SIZE 256U
+// -----------------------------------------------------------------------------
+//                                Global Variables
+// -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+//                                Static Variables
+// -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+//                          Public Function Definitions
+// -----------------------------------------------------------------------------
+/* Table of static commands recived from meter UART and their corresponding UART responses */// these needs to adjust as per final product 
+
+
+
+static const app_uart_command_t at_cmd_table[] = {
+
+  /* ============================================================
+   * Basic modem commands
+   * ============================================================ */
+
+  {
+    "AT+CGMR",
+    "\nRevision: BC660KGLAAR01A01_BPJ\n\nOK\r\n"
+  },
+
+  {
+    "AT+IPR?",
+    "\n+IPR: 9600\n\nOK\r\n"
+  },
+
+  {
+    "ATE0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT",
+    "\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * Power / functionality
+   * ============================================================ */
+
+  {
+    "AT+QSCLK=0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CPSMS=0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CFUN?",
+    "\n+CFUN: 1\n\nOK\r\n"
+  },
+
+  {
+    "AT+CFUN=1",
+    "\n+CFUN: 1\n\nOK\r\n"
+  },
+
+  {
+    "AT+CFUN=0",
+    "\n+CFUN: 0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLEDMODE=0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLEDMODE?",
+    "\n+QLEDMODE: 0\n\nOK\r\n"
+  },
+
+  {
+    "AT+CPSMS=1,,,\"00101100\",\"00000110\"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QNBIOTEVENT=1,1",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QSCLK=1",
+    "\nOK\r\n"
+    "\n+CEREG: 1,\"A028\",\"0DDA1E51\",9,,,\"00000110\",\"00101100\"\r\n"
+    "\n+QNBIOTEVENT: \"ENTER PSM\"\r\n"
+    "\n+QNBIOTEVENT: \"ENTER DEEPSLEEP\"\r\n"
+  },
+
+
+  /* ============================================================
+   * Network / SIM configuration
+   * ============================================================ */
+
+  {
+    "AT+QCFG=\"relversion\"",
+    "\n+QCFG: \"relversion\",14\n\nOK\r\n"
+  },
+
+  {
+    "AT+QCFG=\"NBcategory\"",
+    "\n+QCFG: \"NBcategory\",2\n\nOK\r\n"
+  },
+
+  {
+    "AT+QCFG=\"dsevent\",1",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CTZR=0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CEREG=5",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CEREG?",
+    "\n+CEREG: 5,1,\"A028\",\"0DDA1E51\",9,,,\"11100000\",\"11100000\"\n\nOK\r\n"
+  },
+
+  {
+    "AT+CSCON=0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CSCON?",
+    "\n+CSCON: 0,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+COPS?",
+    "\n+COPS: 0,2,\"40470\",9\n\nOK\r\n"
+  },
+
+  {
+    "AT+QENG=0",
+    "\n+QENG: 0,1645,9,305,\"0DDA1EB7\",-96,-2,-94,17,3,\"A028\",1,11,2\n\nOK\r\n"
+  },
+
+  {
+    "AT+QENG=2",
+    "\n+QENG: 3,0,117,2\n\nOK\r\n"
+  },
+
+  {
+    "AT+QIDNSCFG=0",
+    "\n+QIDNSCFG: 0,\"\",\"\",\"\",\"\"\n\nOK\r\n"
+  },
+
+  {
+    "AT+QBAND?",
+    "\n+QBAND: 8\n\nOK\r\n"
+  },
+
+  {
+    "AT+QBAND=3,1,3,5",
+    "\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * SIM / device identification
+   * ============================================================ */
+
+  {
+    "AT+CGSN=1",
+    "\n+CGSN: 868927085197312\n\nOK\r\n"
+  },
+
+  {
+    "AT+CPIN?",
+    "\n+CPIN: READY\n\nOK\r\n"
+  },
+
+  {
+    "AT+CIMI",
+    "\n404704099211719\n\nOK\r\n"
+  },
+
+  {
+    "AT+QCCID",
+    "\n+QCCID: 89917099409992117196\n\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * PDP / IPv6
+   * ============================================================ */
+
+  {
+    "AT+QCGDEFCONT?",
+    "\n+QCGDEFCONT: \"IP\",\"AIRTELSTATIC\",,,,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QCGDEFCONT=\"IPV6\",\"AIRTELMETERV6\"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+CGPADDR?",
+    "\n+CGPADDR: 0,\"2401:4900:9851:3a20:0000:0000:0000:0002\"\n\nOK\r\n"
+  },
+
+  {
+    "AT+CGACT=1",
+    "\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * LwM2M configuration
+   * ============================================================ */
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,7,3600,0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,9,100",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,11,0",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,13,\"1772713016\"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,14,\"UTC+05:30\"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,15,\"IST \"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCFG=\"CR\",3,0,19,\"D003200\"",
+    "\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCONFIG?",
+    "\n+QLWCONFIG: 0,\"2403:8600:2090:14::9\",5683,\"urn:imei:868927085197312\",864000,3\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWCONFIG=0,\"2403:8600:2090:14::9\",5683,\"urn:imei:868927085197312\",864000,3",
+    "\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * LwM2M object list
+   * ============================================================ */
+
+  {
+    "AT+QLWADDOBJ?",
+    "\n"
+    // "+QLWADDOBJ: 20,0\n"
+    // "+QLWADDOBJ: 20,1\n"
+    // "+QLWADDOBJ: 10267,0\n"
+    // "+QLWADDOBJ: 10268,0\n"
+    // "+QLWADDOBJ: 10269,0\n"
+    // "+QLWADDOBJ: 10270,0\n"
+    // "+QLWADDOBJ: 10271,0\n"
+    // "+QLWADDOBJ: 10272,0\n"
+    // "+QLWADDOBJ: 10273,0\n"
+    // "+QLWADDOBJ: 10273,1\n"
+    // "+QLWADDOBJ: 10274,0\n"
+    // "+QLWADDOBJ: 10276,0\n"
+    // "+QLWADDOBJ: 10277,0\n"
+    // "+QLWADDOBJ: 10278,0\n"
+    // "+QLWADDOBJ: 10279,0\n"
+    // "+QLWADDOBJ: 10281,0\n"
+    // "+QLWADDOBJ: 10283,0\n"
+    // "+QLWADDOBJ: 10284,0\n"
+    "+QLWADDOBJ: 10262,0\n"
+    "+QLWADDOBJ: 10263,0\n"
+    // "+QLWADDOBJ: 10264,0\n"
+    // "+QLWADDOBJ: 10266,0\n"
+    // "+QLWADDOBJ: 10266,1\n"
+    "\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * LwM2M object deletion
+   * ============================================================ */
+
+  {
+    "AT+QLWDELOBJ=20",
+    "\n+QLWDELOBJ: 20\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWDELOBJ=10267",
+    "\n+QLWDELOBJ: 10267\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWDELOBJ=10262",
+    "\n+QLWDELOBJ: 10262\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWDELOBJ=10263",
+    "\n+QLWDELOBJ: 10263\n\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * LwM2M object addition
+   * ============================================================ */
+
+  {
+    "AT+QLWADDOBJ=10262,0,4,0,1,2,3",
+    "\n+QLWADDOBJ: 10262,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10263,0,4,0,1,2,3",
+    "\n+QLWADDOBJ: 10263,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10264,0,5,0,1,2,3,4",
+    "\n+QLWADDOBJ: 10264,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10266,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10266,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10266,1,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10266,1\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10266,2,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10266,2\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10266,3,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10266,3\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10267,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10267,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10267,1,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10267,1\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10268,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10268,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10269,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10269,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10270,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10270,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10271,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10271,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10272,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10272,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10273,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10273,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10273,1,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10273,1\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10274,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10274,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10274,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10274,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10275,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10275,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10276,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10276,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10277,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10277,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10278,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10278,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10279,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10279,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10281,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10281,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10283,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10283,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10284,0,7,6011,6012,6018,6019,6023,6024,6025",
+    "\n+QLWADDOBJ: 10284,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10283,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10283,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=10284,0,4,6000,6007,6010,6029",
+    "\n+QLWADDOBJ: 10284,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=20,0,1,4014",
+    "\n+QLWADDOBJ: 20,0\n\nOK\r\n"
+  },
+
+  {
+    "AT+QLWADDOBJ=20,1,1,4014",
+    "\n+QLWADDOBJ: 20,1\n\nOK\r\n"
+  },
+
+
+  /* ============================================================
+   * LwM2M registration
+   * ============================================================ */
+
+  {
+    "AT+QLWREG",
+    "\n+QLWURC: \"registering\",102,0\r\n"
+    "\n+QLWREG: 0\n\nOK\r\n"
+  }
+
+};
+
+#define AT_CMD_TABLE_SIZE (sizeof(at_cmd_table) / sizeof(at_cmd_table[0]))
+void app_init(void)
+{
+  #ifdef  SL_UART_PRINT_DEBUG_LOG_ENABLE
+   int i;
+  // print an easily visible banner to detect reboots
+  const char* banner = "============ app_init() ============";
+  printf("\n\n");
+  for (i=5;i>0;i--)  { printf("%s\n", banner+i); }
+  for (i=0;i<=5;i++) { printf("%s\n", banner+i); }
+  printf("\n\n");
+#endif
+
+  sl_hal_sysrtc_config_t sysrtc_config = SYSRTC_CONFIG_DEFAULT;
+  uint32_t status;
+
+#ifdef BTL_INTERFACE_H
+  bootloader_deinit();
+#endif /* BTL_INTERFACE_H */
+
+#ifdef    SL_MX25_FLASH_SHUTDOWN_H
+  sl_mx25_flash_shutdown(); // Needs refining to allow bootloader_getStorageInfo(), etc. in OTA code
+#endif /* SL_MX25_FLASH_SHUTDOWN_H */
+
+  status = sl_hal_sysrtc_get_status();
+  if (!(status & SYSRTC_STATUS_RUNNING)) {
+    /**
+     * SYSRTC is needed for RAIL timer synchronization. If it's not started
+     * by sleep timer, it must be started manually. Peripheral bus clock is
+     * enabled by device init/clock manager.
+     */
+    sl_hal_sysrtc_init(&sysrtc_config);
+    sl_hal_sysrtc_enable();
+  }
+
+#ifdef    SL_WISUN_CRASH_HANDLER_H
+  sl_wisun_crash_handler_init();
+#endif /* SL_WISUN_CRASH_HANDLER_H */
+
+#ifdef    SL_CATALOG_WISUN_COAP_PRESENT
+  #ifdef APP_COAP_H
+    #if SL_WISUN_COAP_RESOURCE_HND_MAX_RESOURCES < 20
+      #pragma message("SL_WISUN_COAP_RESOURCE_HND_MAX_RESOURCES needs to be increased to avoid an assert during app_coap_resources_init(); Count the number of calls to sl_wisun_coap_rhnd_resource_add)( in app_coap.c to get an idea of the required value)")
+    #endif
+    app_coap_resources_init();
+  #endif /* APP_COAP_H */
+#endif /* SL_CATALOG_WISUN_COAP_PRESENT */
+
+#ifdef    APP_ACTION_SCHEDULER_H
+  app_scheduler_action_init();
+#endif /* APP_ACTION_SCHEDULER_H */
+ meter_trigger_init(); // meter trigegr init
+
+  /* Creating App main thread */
+  const osThreadAttr_t app_task_attr = {
+    .name        = "app_task",
+    .attr_bits   = osThreadDetached,
+    .cb_mem      = NULL,
+    .cb_size     = 0,
+    .stack_mem   = NULL,
+    .stack_size  = APP_STACK_SIZE_BYTES,
+    .priority    = osPriorityNormal,
+    .tz_module   = 0
+  };
+#ifdef  SL_UART_PRINT_DEBUG_LOG_ENABLE
+  printf("%s/%s starting '%s' thread with stack_size of %4ld words\n",
+        __FILE__, __FUNCTION__,
+        app_task_attr.name,
+        app_task_attr.stack_size);
+#endif
+  osThreadId_t app_thr_id = osThreadNew(app_task,
+                                        NULL,
+                                        &app_task_attr);
+  assert(app_thr_id != NULL);
+//uart added
+// uncomment below line if if trigger pin added)
+// 1. Create the meter trigger semaphore FIRST
+  // meter_trigger_sem = osSemaphoreNew(1, 0, NULL); // max=1, initial=0 (blocked)
+  // assert(meter_trigger_sem != NULL);
+
+  /* Creating UART  thread */
+  const osThreadAttr_t uart_command_task_attr = {
+    .name        = "uart_command_task",
+    .attr_bits   = osThreadDetached,
+    .cb_mem      = NULL,
+    .cb_size     = 0,
+    .stack_mem   = NULL,
+    .stack_size  = 4096U,
+    .priority    = osPriorityNormal,
+    .tz_module   = 0
+  };
+
+  osThreadId_t uart_command_thr_id = osThreadNew(app_uart_command_task,
+                                                  NULL,
+                                                  &uart_command_task_attr);
+  assert(uart_command_thr_id != NULL);
+#ifdef  SL_UART_PRINT_DEBUG_LOG_ENABLE
+  printf("'%s' thread started\n",
+        app_task_attr.name);
+ #endif
+}
+
+
+static void send_uart_response(const char *response)
+{
+  if (response != NULL) {
+    sl_iostream_write(sl_iostream_vcom_handle, response, strlen(response));
+  }
+}
+ 
+static void process_at_command(char *command)
+{
+ // printf("COMPLETE COMMAND: [%s]\r\n", command);
+ 
+  /* Check for commands that need to be forwarded via CoAP */
+  if (strncmp(command, "AT+QLWCFG=", 10) == 0 || strncmp(command, "AT+QFOTACFG=", 12) == 0) {
+    send_uart_response("\r\nOK\r\n");
+    _coap_post_test(command); // any payload that receive from Meter UART to send as coap post need to sent here 
+   
+    return;
+  }
+  else if (strcmp(command, "AT+QLWSTATUS?") == 0)
+{
+    char response[64];
+
+    snprintf(response,
+             sizeof(response),
+             "\n+QLWSTATUS: %u\n\nOK\r\n",
+             qlw_status);
+
+
+    send_uart_response(response);
+  qlw_status=2;
+}
+ 
+  /* Check static command lookup table */
+  for (size_t i = 0; i < AT_CMD_TABLE_SIZE; i++) {
+    if (strcmp(command, at_cmd_table[i].command) == 0) {
+      send_uart_response(at_cmd_table[i].response);
+      return;
+    }
+  }
+ 
+  /* Optional: handle unsupported commands */
+  // send_uart_response("\r\nERROR\r\n");
+}
+ 
+void app_uart_command_task(void *args)
+{
+  (void)args;
+ 
+  sl_iostream_uart_set_read_block(
+      (sl_iostream_uart_t *)sl_iostream_uart_vcom_handle, true);
+ 
+  char command_buffer[APP_UART_COMMAND_BUFFER_SIZE] = { 0 };
+  size_t command_length = 0U;
+ 
+  char rx_buffer[256];
+  size_t bytes_read = 0U;
+  sl_status_t read_status;
+ 
+  printf("### Meter Uart to LFN uart data receive ###\r\n");
+ 
+  while (1) {
+// uncomment below line if if trigger pin added)
+ //     // Block until meter GPIO trigger fires  // if trigger pin added then uncommented it for interrupt drivern action // 
+//     //osSemaphoreAcquire(meter_trigger_sem, osWaitForever);
+    bytes_read = 0U;
+  //  memset(rx_buffer, 0, sizeof(rx_buffer));// not required s
+ 
+    read_status = sl_iostream_read(sl_iostream_vcom_handle,
+                                   rx_buffer,
+                                   sizeof(rx_buffer),
+&bytes_read);
+ 
+    if (read_status == SL_STATUS_OK && bytes_read > 0) 
+    {
+      for (size_t i = 0U; i < bytes_read; i++) 
+      {
+        char received = rx_buffer[i];
+ 
+        if (received == '\r') 
+        {
+          if (command_length > 0U) {
+          command_buffer[command_length] = '\0';
+          process_at_command(command_buffer);
+          /* Reset buffer for next command */
+          command_length = 0U;
+         // memset(command_buffer, 0, sizeof(command_buffer));
+          }
+        } else if (received != '\n') 
+        {
+          if (command_length < (APP_UART_COMMAND_BUFFER_SIZE - 1U)) 
+          {
+            command_buffer[command_length++] = received;
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "sdkRoot" : "C:/Users/102859/.silabs/slt/installs/conan/p/simpleca33d691c539/p/",
+  "apackRoot" : "C:\\Users\\102859\\.silabs\\slt\\installs\\conan\\p\\simpleca33d691c539\\p\\radio_config_generator",
+  "partOpn" : "efr32zg28b322f1024im68",
+  "boards" : "brd4001arevA02,brd4401brevA01"
+}

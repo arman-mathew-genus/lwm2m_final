@@ -1,0 +1,3 @@
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/wakaama-populate.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/edit_cache.dir
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/rebuild_cache.dir

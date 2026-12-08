@@ -1,0 +1,11 @@
+#ifndef APP_LWM2M_WAKAAMA_CONFIG_H
+#define APP_LWM2M_WAKAAMA_CONFIG_H
+
+// Use the IPv6-reachable UDP relay on the Wi-SUN network (for example, the BR).
+#define APP_LWM2M_WAKAAMA_SERVER_URI          "coap://[fdaa::eaf:5a0a:98:aa06]:5683"
+#define APP_LWM2M_WAKAAMA_SERVER_SHORT_ID     1U
+#define APP_LWM2M_WAKAAMA_SERVER_LIFETIME_SEC 3600
+#define APP_LWM2M_WAKAAMA_LOCAL_PORT          56830U
+#define APP_LWM2M_WAKAAMA_MAX_PACKET_SIZE     1200U
+
+#endif /* APP_LWM2M_WAKAAMA_CONFIG_H */

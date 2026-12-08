@@ -1,0 +1,14 @@
+# Target labels
+ wakaama-populate
+# Source files and their labels
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/wakaama-populate-Debug
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/wakaama-populate-(CONFIG).rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/CMakeFiles/(CONFIG)/wakaama-populate-complete.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-build.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-configure.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-download.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-install.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-mkdir.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-patch.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-test.rule
+D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-subbuild/wakaama-populate-prefix/src/wakaama-populate-stamp/(CONFIG)/wakaama-populate-update.rule
