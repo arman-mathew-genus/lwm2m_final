@@ -1,0 +1,10 @@
+﻿build/
+cmake_gcc/build/
+_deps/
+*.axf
+*.bin
+*.hex
+*.s37
+*.map
+*.o
+*.d
