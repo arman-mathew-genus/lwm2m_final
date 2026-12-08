@@ -1,9 +1,0 @@
-# This is a generated file and its contents are an internal implementation detail.
-# The download step will be re-executed if anything in this file changes.
-# No other meaning or use of this file is supported.
-
-method=custom
-command=
-source_dir=D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-src/transport/tinydtls/third_party/tinydtls
-work_dir=D:/wisun_lfn_2026/my_code_example/lwm2m_final/cmake_gcc/build/_deps/wakaama-build/external_tinydtls-prefix/src
-
