@@ -15,7 +15,8 @@
 #include "psa/crypto.h"
 #include "socket/socket.h"
 #include "er-coap-13.h"
-
+#include "object_water_meter.h"
+#include "lwm2mclient.h"
 extern char device_mac_string[40];
 
 static bool lwm2m_seed_valid;
@@ -106,7 +107,8 @@ static lwm2m_context_t *lwm2m_context;
 static lwm2m_object_t *security_object;
 static lwm2m_object_t *server_object;
 static lwm2m_object_t *device_object;
-static lwm2m_object_t *object_list[3];
+static lwm2m_object_t *water_meter_object;
+static lwm2m_object_t *object_list[16];
 static sockaddr_in6_t server_address;
 static int32_t lwm2m_socket = SOCKET_INVALID_ID;
 static osMessageQueueId_t rx_queue;
@@ -128,6 +130,8 @@ static bool receive_callback(int32_t sockid,
 static void log_registration_request(uint8_t *payload, size_t payload_len);
 static void log_registration_response(uint8_t *payload, uint16_t payload_len);
 static bool response_matches_registration(const coap_packet_t *message);
+//arman 
+static void schedule_registration_update(void);
 
 time_t lwm2m_gettime(void)
 {
@@ -259,6 +263,13 @@ static void log_registration_request(uint8_t *payload, size_t payload_len)
                APP_LWM2M_WAKAAMA_SERVER_URI,
                (unsigned int)registration_request_mid,
                (unsigned int)payload_len);
+      } //arman
+        else if (strncmp(path, "/rd/", 4U) == 0) {
+        printf("[LwM2M] TX registration update: POST %s to %s (MID=%u, %u bytes)\r\n",
+               path,
+               APP_LWM2M_WAKAAMA_SERVER_URI,
+               (unsigned int)message.mid,
+               (unsigned int)payload_len);
       }
       lwm2m_free(path);
     }
@@ -312,6 +323,27 @@ static bool response_matches_registration(const coap_packet_t *message)
 
   return (message->type == COAP_TYPE_ACK)
          && (message->mid == registration_request_mid);
+}
+
+//arman
+static void schedule_registration_update(void)
+{
+  lwm2m_server_t *server = lwm2m_context->serverList;
+  time_t now = lwm2m_gettime();
+  int result;
+  while (server != NULL) {
+    if ((server->shortID == APP_LWM2M_WAKAAMA_SERVER_SHORT_ID)
+        && (server->status == STATE_REGISTERED)
+        && (now >= server->registration)
+        && ((now - server->registration) >= APP_LWM2M_WAKAAMA_UPDATE_INTERVAL_SEC)) {
+      result = lwm2m_update_registration(lwm2m_context, server->shortID, false);
+      if (result != COAP_NO_ERROR) {
+        printf("[LwM2M] Failed to schedule registration update: %d\r\n", result);
+      }
+      break;
+    }
+    server = server->next;
+  }
 }
 
 static bool ensure_transport(void)
@@ -372,17 +404,32 @@ static bool start_client(void)
                                      APP_LWM2M_WAKAAMA_SERVER_LIFETIME_SEC,
                                      false);
   device_object = get_object_device();
+  water_meter_object = get_object_water_meter();
   if ((security_object == NULL)
       || (server_object == NULL)
-      || (device_object == NULL)) {
+      || (device_object == NULL)
+      || (water_meter_object == NULL)) {
     printf("[LwM2M] Failed to create mandatory objects\r\n");
     stop_client();
     return false;
   }
 
-  object_list[0] = security_object;
-  object_list[1] = server_object;
-  object_list[2] = device_object;
+  object_list[0]  = security_object;           // /0
+  object_list[1]  = server_object;             // /1
+  object_list[2]  = device_object;             // /3
+  object_list[3]  = water_meter_object;        // /3424
+  object_list[4]  = create_stub_object(2);     // /2  Access Control
+  object_list[5]  = get_object_conn_m();       // /4  Connectivity Monitoring
+  object_list[6]  = get_object_location();     // /6  Location
+  object_list[7]  = get_object_conn_s();       // /7  Connectivity Statistics
+  object_list[8]  = create_stub_object(10);    // /10
+  object_list[9]  = create_stub_object(11);    // /11
+  object_list[10] = create_stub_object(16);    // /16
+  object_list[11] = create_stub_object(19);    // /19
+  object_list[12] = create_stub_object(20);    // /20
+  object_list[13] = create_stub_object(10262); // /10262
+  object_list[14] = create_stub_object(10263); // /10263
+  object_list[15] = create_stub_object(10266); // /10266
 
   lwm2m_context = lwm2m_init(NULL);
   if (lwm2m_context == NULL) {
@@ -442,6 +489,22 @@ static void stop_client(void)
     free_object_device(device_object);
     device_object = NULL;
   }
+  if (water_meter_object != NULL) {
+    free_object_water_meter(water_meter_object);
+    water_meter_object = NULL;
+  }
+
+  // Free the additional Anjay objects (if using object_list[16])
+  if (object_list[4] != NULL) { acl_ctrl_free_object(object_list[4]); }
+  if (object_list[5] != NULL) { free_object_conn_m(object_list[5]); }
+  if (object_list[6] != NULL) { free_object_location(object_list[6]); }
+  if (object_list[7] != NULL) { free_object_conn_s(object_list[7]); }
+  for (uint16_t i = 8U; i < 16U; i++) {
+    if (object_list[i] != NULL) {
+      free_stub_object(object_list[i]);
+    }
+  }
+
   memset(object_list, 0, sizeof(object_list));
 }
 
@@ -487,6 +550,8 @@ void app_lwm2m_wakaama_process(bool network_ready,
                         &session);
   }
 
+  //arman
+    schedule_registration_update();
   result = lwm2m_step(lwm2m_context, &timeout_sec);
   if (result != 0) {
     printf("[LwM2M] lwm2m_step failed: %d\r\n", result);
