@@ -173,8 +173,8 @@ void lwm2m_session_remove(void *sessionH);
 #define COAP_201_CREATED (uint8_t)0x41
 #define COAP_202_DELETED (uint8_t)0x42
 #define COAP_203_VALID (uint8_t)0x43
-#define COAP_204_CHANGED (uint8_t)0x44
-#define COAP_205_CONTENT (uint8_t)0x45
+#define COAP_204_CHANGED (uint8_t)0x44 //update acknowledgement 
+#define COAP_205_CONTENT (uint8_t)0x45 //Read / Observe responses (GET)
 #define COAP_231_CONTINUE (uint8_t)0x5F
 #define COAP_400_BAD_REQUEST (uint8_t)0x80
 #define COAP_401_UNAUTHORIZED (uint8_t)0x81

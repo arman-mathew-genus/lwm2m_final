@@ -47,7 +47,7 @@
 #include <stddef.h> /* for size_t */
 
 #define COAP_DEFAULT_MAX_AGE                 60
-#define COAP_RESPONSE_TIMEOUT                2
+#define COAP_RESPONSE_TIMEOUT                20
 #define COAP_SEPARATE_TIMEOUT                LWM2M_COAP_SEPARATE_TIMEOUT
 #define COAP_MAX_RETRANSMIT                  LWM2M_COAP_DEFAULT_MAX_RETRANSMIT
 #define COAP_ACK_RANDOM_FACTOR               1.5

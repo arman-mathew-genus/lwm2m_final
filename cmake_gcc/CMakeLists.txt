@@ -80,6 +80,10 @@ if(APP_LWM2M_WAKAAMA_ENABLE)
         "${wakaama_SOURCE_DIR}/examples/client/common/object_security.c"
         "${wakaama_SOURCE_DIR}/examples/client/common/object_server.c"
         "${wakaama_SOURCE_DIR}/examples/client/common/object_device.c"
+        "${wakaama_SOURCE_DIR}/examples/client/common/object_access_control.c"
+        "${wakaama_SOURCE_DIR}/examples/client/common/object_connectivity_moni.c"
+        "${wakaama_SOURCE_DIR}/examples/client/common/object_location.c"
+        "${wakaama_SOURCE_DIR}/examples/client/common/object_connectivity_stat.c"
     )
     set_source_files_properties(
         "${wakaama_SOURCE_DIR}/examples/client/common/object_security.c"

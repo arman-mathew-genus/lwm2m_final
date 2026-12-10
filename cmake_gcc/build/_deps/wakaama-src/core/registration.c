@@ -62,7 +62,7 @@
 #include <stdio.h>
 #include <limits.h>
 
-#define MAX_LOCATION_LENGTH 10      // strlen("/rd/65534") + 1
+#define MAX_LOCATION_LENGTH 10      // strlen("/rd/65534") + 1 //
 
 #ifdef LWM2M_CLIENT_MODE
 
